@@ -569,7 +569,8 @@ struct MapPageView: View {
                     statsCard
                 }
                 .padding(.horizontal, 14)
-                .padding(.top, 10)
+                // 让四个圆按钮的顶边和系统指南针圆盘顶边对齐
+                .padding(.top, 20)
                 .padding(.bottom, 12)
             }
 
