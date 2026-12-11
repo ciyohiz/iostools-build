@@ -518,6 +518,20 @@ final class MapController: ObservableObject {
         map.setUserTrackingMode(.follow, animated: true)
     }
 
+    /// 指南针：把地图朝向转回正北
+    func resetHeading() {
+        guard let map = map else { return }
+        if map.userTrackingMode == .followWithHeading {
+            map.setUserTrackingMode(.follow, animated: true)
+            return
+        }
+        let camera = MKMapCamera(lookingAtCenter: map.centerCoordinate,
+                                 fromDistance: max(map.camera.altitude, 100),
+                                 pitch: map.camera.pitch,
+                                 heading: 0)
+        map.setCamera(camera, animated: true)
+    }
+
     func fit(_ points: [TrackPoint]) {
         guard let map = map, points.count > 1 else { return }
 
@@ -565,13 +579,6 @@ struct MapPageView: View {
                 VStack(spacing: 0) {
                     topOverlay
                     Spacer(minLength: 0)
-                    HStack(alignment: .center, spacing: 10) {
-                        circleButton("clock.arrow.circlepath") { activeSheet = .history }
-                        Spacer(minLength: 0)
-                        circleButton("exclamationmark.circle.fill") { activeSheet = .location }
-                        circleButton("location.fill") { controller.recenter() }
-                    }
-                    .padding(.bottom, 10)
                     statsCard
                 }
                 .padding(.horizontal, 14)
@@ -601,48 +608,38 @@ struct MapPageView: View {
 
     // MARK: 顶部浮层
 
+    /// 右上角一排按钮，从右往左：指南针、定位、定位信息、历史轨迹、骑行记录
     private var topOverlay: some View {
-        HStack(alignment: .top, spacing: 8) {
-            statusChip
-
+        HStack(spacing: 8) {
             Spacer(minLength: 0)
+
+            circleButton(store.isRecording ? "stop.fill" : "record.circle",
+                         tint: store.isRecording ? Theme.danger : Theme.accent) {
+                handleRecordButton()
+            }
+            .accessibilityLabel(store.isRecording ? "结束并保存轨迹" : "开始记录轨迹")
+
+            circleButton("clock.arrow.circlepath") { activeSheet = .history }
+                .accessibilityLabel("历史轨迹")
+
+            circleButton("exclamationmark.circle.fill") { activeSheet = .location }
+                .accessibilityLabel("定位信息")
+
+            circleButton("location.fill") { controller.recenter() }
+                .accessibilityLabel("回到当前位置")
+
+            circleButton("safari") { controller.resetHeading() }
+                .accessibilityLabel("指南针，点击转回正北")
         }
     }
 
-    private var statusChip: some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(store.isRecording ? (store.isPaused ? Color.orange : Theme.danger) : Color(UIColor.tertiaryLabel))
-                .frame(width: 7, height: 7)
-            Text(statusText)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(.primary)
-        }
-        .padding(.horizontal, 11)
-        .padding(.vertical, 7)
-        .background(
-            Capsule().fill(Color(UIColor.secondarySystemBackground).opacity(0.96))
-        )
-    }
-
-    private var statusText: String {
-        if store.isRecording {
-            return store.isPaused ? "已暂停 \(durationText(store.elapsed))" : "记录中 \(durationText(store.elapsed))"
-        }
-        if store.selectedTracks.count > 1 {
-            return "已选 \(store.selectedTracks.count) 条轨迹"
-        }
-        if let track = store.selectedTrack {
-            return "已选轨迹 \(distanceText(track.distance))"
-        }
-        return "开始记录以绘制轨迹"
-    }
-
-    private func circleButton(_ icon: String, action: @escaping () -> Void) -> some View {
+    private func circleButton(_ icon: String,
+                              tint: Color = Theme.accent,
+                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 19, weight: .semibold))
-                .foregroundColor(Theme.accent)
+                .foregroundColor(tint)
                 .frame(width: 46, height: 46)
                 .background(
                     Circle()
@@ -663,8 +660,6 @@ struct MapPageView: View {
             detailCard(track)
         } else if store.selectedTracks.count > 1 {
             multiCard(store.selectedTracks)
-        } else {
-            recordingCard
         }
     }
 
@@ -1000,7 +995,8 @@ struct TrackMapView: UIViewRepresentable {
         let map = MKMapView(frame: .zero)
         map.delegate = context.coordinator
         map.showsUserLocation = true
-        map.showsCompass = true
+        // 指南针改成右上角自绘按钮，关掉系统那个避免重复
+        map.showsCompass = false
         map.showsScale = true
         map.isRotateEnabled = true
         map.isPitchEnabled = false
