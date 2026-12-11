@@ -518,20 +518,6 @@ final class MapController: ObservableObject {
         map.setUserTrackingMode(.follow, animated: true)
     }
 
-    /// 指南针：把地图朝向转回正北
-    func resetHeading() {
-        guard let map = map else { return }
-        if map.userTrackingMode == .followWithHeading {
-            map.setUserTrackingMode(.follow, animated: true)
-            return
-        }
-        let camera = MKMapCamera(lookingAtCenter: map.centerCoordinate,
-                                 fromDistance: max(map.camera.altitude, 100),
-                                 pitch: map.camera.pitch,
-                                 heading: 0)
-        map.setCamera(camera, animated: true)
-    }
-
     func fit(_ points: [TrackPoint]) {
         guard let map = map, points.count > 1 else { return }
 
@@ -569,6 +555,7 @@ struct MapPageView: View {
     @StateObject private var controller = MapController()
 
     @State private var activeSheet: MapSheet?
+    @State private var confirmingStart = false
     @State private var toastText: String?
 
     var body: some View {
@@ -604,18 +591,26 @@ struct MapPageView: View {
                 LocationView(store: gps, onClose: { activeSheet = nil })
             }
         }
+        .alert("开始记录轨迹？", isPresented: $confirmingStart) {
+            Button("开始记录") {
+                beginRecording()
+            }
+            Button("取消", role: .cancel) { }
+        } message: {
+            Text("将从当前位置开始记录骑行轨迹，使用 GPS 定位绘制路线。")
+        }
     }
 
     // MARK: 顶部浮层
 
-    /// 右上角一排按钮，从右往左：指南针、定位、定位信息、历史轨迹、骑行记录
+    /// 右上角一排按钮，从右往左：系统指南针、定位、定位信息、历史轨迹、骑行记录
     private var topOverlay: some View {
         HStack(spacing: 8) {
             Spacer(minLength: 0)
 
             circleButton(store.isRecording ? "stop.fill" : "record.circle",
                          tint: store.isRecording ? Theme.danger : Theme.accent) {
-                handleRecordButton()
+                handleRecordIconTap()
             }
             .accessibilityLabel(store.isRecording ? "结束并保存轨迹" : "开始记录轨迹")
 
@@ -628,8 +623,9 @@ struct MapPageView: View {
             circleButton("location.fill") { controller.recenter() }
                 .accessibilityLabel("回到当前位置")
 
-            circleButton("safari") { controller.resetHeading() }
-                .accessibilityLabel("指南针，点击转回正北")
+            // 给 MKMapView 自带的指南针留位置，它会随地图旋转显示当前朝向
+            Color.clear
+                .frame(width: 44, height: 46)
         }
     }
 
@@ -870,6 +866,15 @@ struct MapPageView: View {
         return "\(start.string(from: track.startedAt)) → \(end.string(from: track.endedAt))"
     }
 
+    /// 顶部记录图标：没记录时先弹窗确认，记录中直接结束保存
+    private func handleRecordIconTap() {
+        if store.isRecording {
+            handleRecordButton()
+        } else {
+            confirmingStart = true
+        }
+    }
+
     private func handleRecordButton() {
         if store.isRecording {
             store.stopRecording()
@@ -883,11 +888,15 @@ struct MapPageView: View {
                 showToast("距离太短，未保存")
             }
         } else {
-            store.startRecording()
-            controller.recenter()
-            if let error = store.lastError {
-                showToast(error)
-            }
+            beginRecording()
+        }
+    }
+
+    private func beginRecording() {
+        store.startRecording()
+        controller.recenter()
+        if let error = store.lastError {
+            showToast(error)
         }
     }
 
@@ -995,8 +1004,7 @@ struct TrackMapView: UIViewRepresentable {
         let map = MKMapView(frame: .zero)
         map.delegate = context.coordinator
         map.showsUserLocation = true
-        // 指南针改成右上角自绘按钮，关掉系统那个避免重复
-        map.showsCompass = false
+        map.showsCompass = true
         map.showsScale = true
         map.isRotateEnabled = true
         map.isPitchEnabled = false
