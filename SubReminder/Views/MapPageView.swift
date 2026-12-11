@@ -544,10 +544,17 @@ final class MapController: ObservableObject {
 
 struct MapPageView: View {
 
+    private enum MapSheet: String, Identifiable {
+        case history
+        case location
+        var id: String { rawValue }
+    }
+
     @ObservedObject var store: TrackStore
+    @ObservedObject var gps: GPSStore
     @StateObject private var controller = MapController()
 
-    @State private var showsHistory = false
+    @State private var activeSheet: MapSheet?
     @State private var toastText: String?
 
     var body: some View {
@@ -558,9 +565,10 @@ struct MapPageView: View {
                 VStack(spacing: 0) {
                     topOverlay
                     Spacer(minLength: 0)
-                    HStack(alignment: .center) {
-                        circleButton("clock.arrow.circlepath") { showsHistory = true }
+                    HStack(alignment: .center, spacing: 10) {
+                        circleButton("clock.arrow.circlepath") { activeSheet = .history }
                         Spacer(minLength: 0)
+                        circleButton("exclamationmark.circle.fill") { activeSheet = .location }
                         circleButton("location.fill") { controller.recenter() }
                     }
                     .padding(.bottom, 10)
@@ -575,13 +583,18 @@ struct MapPageView: View {
                 toastView(text)
             }
         }
-        .sheet(isPresented: $showsHistory) {
-            TrackHistorySheet(store: store) { picked in
-                store.selectMany(picked)
-                let allPoints = picked.flatMap { $0.points }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    controller.fit(allPoints)
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .history:
+                TrackHistorySheet(store: store) { picked in
+                    store.selectMany(picked)
+                    let allPoints = picked.flatMap { $0.points }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        controller.fit(allPoints)
+                    }
                 }
+            case .location:
+                LocationView(store: gps, onClose: { activeSheet = nil })
             }
         }
     }

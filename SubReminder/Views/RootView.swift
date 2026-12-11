@@ -3,7 +3,6 @@ import SwiftUI
 enum AppTab: String {
     case calendar
     case weather
-    case location
     case map
     case eink
     case bms
@@ -212,8 +211,6 @@ struct RootView: View {
             return store.items.isEmpty ? "农历 · 节气 · 放假调休" : "共 \(store.items.count) 项订阅 · 按到期日排序"
         case .weather:
             return "本地天气 · 24 小时与 7 天预报"
-        case .location:
-            return "经纬度 · 海拔 · 方位 · 精度"
         case .map:
             return "地图 · 实时位置 · 轨迹记录"
         case .eink:
@@ -235,10 +232,8 @@ struct RootView: View {
                          onRenew: { item in pendingRenew = item })
         case .weather:
             WeatherView(store: weather)
-        case .location:
-            LocationView(store: gps)
         case .map:
-            MapPageView(store: tracks)
+            MapPageView(store: tracks, gps: gps)
         case .eink:
             EinkHubView(clock: eink)
         case .bms:
@@ -254,7 +249,6 @@ struct RootView: View {
             HStack(spacing: 0) {
                 tabButton(target: .calendar, icon: "calendar", title: "日历")
                 tabButton(target: .weather, icon: "cloud.sun", title: "天气")
-                tabButton(target: .location, icon: "location.viewfinder", title: "定位")
                 tabButton(target: .map, icon: "map", title: "地图")
                 tabButton(target: .eink, icon: "display", title: "墨屏")
                 tabButton(target: .bms, icon: "bicycle", title: "骑行")

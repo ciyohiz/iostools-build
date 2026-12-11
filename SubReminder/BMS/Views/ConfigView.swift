@@ -18,10 +18,9 @@ struct BMSConfigView: View {
 
     var body: some View {
         Form {
-                BMSDeviceSections()
+                BMSDeviceScanSections()
 
-                Section(header: Text("屏幕与亮度"),
-                        footer: Text("0 = 背光全关，255 = 全亮。亮度保存到屏幕 flash，重启后保持；关闭屏幕仅本次生效，重启会自动亮屏。需 V1.22 及以上固件。")) {
+                Section(header: Text("屏幕与亮度")) {
                     HStack {
                         Text("屏幕显示")
                         Spacer()
@@ -49,8 +48,7 @@ struct BMSConfigView: View {
                     }
                 }
 
-                Section(header: Text("屏幕时间"),
-                        footer: Text(timeFooter)) {
+                Section(header: Text("屏幕时间")) {
                     HStack {
                         Text("手机时间")
                         Spacer()
@@ -101,6 +99,8 @@ struct BMSConfigView: View {
                         }
                     }
                 }
+
+                BMSDeviceInfoSections()
 
                 Section(header: Text("只读诊断")) {
                     HStack {
@@ -156,13 +156,6 @@ struct BMSConfigView: View {
                 }
             }
             .onReceive(ticker) { now = $0 }
-    }
-
-    private var timeFooter: String {
-        if central.isConnected && !config.timeSupported {
-            return "当前屏幕固件不支持校时，请先升级到 V1.21 及以上。"
-        }
-        return "屏幕顶部显示 HH:MM，时间来自手机。屏幕本身没有 RTC，每次连接 App 会自动按手机时间校时；时间不保存，断电后需重新连一次。"
     }
 
     private var protocolItems: [ProtocolItem] {

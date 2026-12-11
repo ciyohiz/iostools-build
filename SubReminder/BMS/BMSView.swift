@@ -32,8 +32,8 @@ struct BMSView: View {
     var body: some View {
         VStack(spacing: 0) {
             Picker("BMS 页面", selection: $page) {
-                Text("屏设置").tag(0)
-                Text("充电器").tag(1)
+                Text("BMS屏幕").tag(0)
+                Text("本富充电器").tag(1)
                 Text("记录仪").tag(2)
             }
             .pickerStyle(SegmentedPickerStyle())

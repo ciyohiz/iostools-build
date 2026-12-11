@@ -94,6 +94,8 @@ extension GPSStore: CLLocationManagerDelegate {
 struct LocationView: View {
 
     @ObservedObject var store: GPSStore
+    /// 作为地图页 sheet 弹出时传入，显示右上角关闭按钮
+    var onClose: (() -> Void)? = nil
     @Environment(\.scenePhase) private var scenePhase
     @State private var toastText: String?
 
@@ -162,6 +164,10 @@ struct LocationView: View {
                     .background(Capsule().fill(Theme.accent.opacity(0.12)))
             }
             .buttonStyle(.plain)
+
+            if let onClose = onClose {
+                circleButton("xmark") { onClose() }
+            }
         }
     }
 

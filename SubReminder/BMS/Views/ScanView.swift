@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// BMS 屏幕的设备区：当前设备 / 附近设备 / 设备信息 / 固件升级。
-/// 既能单独作为「设备」页，也直接嵌到「屏设置」Form 的顶部。
-struct BMSDeviceSections: View {
+/// 扫描与连接：当前设备 + 附近设备。
+/// 嵌在「BMS屏幕」Form 的顶部。
+struct BMSDeviceScanSections: View {
     @EnvironmentObject private var central: BLECentral
-    @StateObject private var deviceInfo = DeviceInfo()
     @State private var connectingID: UUID?
     @State private var errorText = ""
     @State private var onlyBMS = true
@@ -60,31 +59,6 @@ struct BMSDeviceSections: View {
                 }
             }
 
-            if central.isConnected {
-                Section(header: Text("设备信息"),
-                        footer: Text("版本来自设备标准 DIS 服务（0x180A）。")) {
-                    if central.ready {
-                        infoRow("固件版本", deviceInfo.firmwareVersion,
-                                monospaced: true, emphasized: true)
-                        infoRow("型号", deviceInfo.modelNumber)
-                        infoRow("制造商", deviceInfo.manufacturer)
-                        if deviceInfo.serialNumber != "不支持" {
-                            infoRow("序列号", deviceInfo.serialNumber, monospaced: true)
-                        }
-                    } else {
-                        HStack(spacing: 8) {
-                            ProgressView()
-                            Text("正在读取设备信息…")
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                }
-            }
-
-            if central.isConnected {
-                OTAView(updater: central.updater)
-            }
-
             if !errorText.isEmpty {
                 Section(header: Text("错误")) {
                     Text(errorText)
@@ -94,9 +68,6 @@ struct BMSDeviceSections: View {
             }
         }
         .onAppear {
-            if central.ready {
-                deviceInfo.readAll(using: central)
-            }
             autoConnectFirstIfNeeded()
         }
         .onChange(of: central.devices) { _ in
@@ -105,18 +76,6 @@ struct BMSDeviceSections: View {
         .onChange(of: central.isScanning) { scanning in
             if scanning {
                 autoConnectAttempted = false
-            }
-        }
-        .onChange(of: central.ready) { ready in
-            if ready {
-                deviceInfo.readAll(using: central)
-            } else {
-                deviceInfo.reset()
-            }
-        }
-        .onChange(of: central.isConnected) { connected in
-            if !connected {
-                deviceInfo.reset()
             }
         }
     }
@@ -138,22 +97,6 @@ struct BMSDeviceSections: View {
               let device = filtered.first else { return }
         autoConnectAttempted = true
         connect(device)
-    }
-
-    private func infoRow(_ title: String,
-                         _ value: String,
-                         monospaced: Bool = false,
-                         emphasized: Bool = false) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title)
-            Spacer(minLength: 12)
-            Text(value)
-                .font(monospaced
-                      ? Font.system(size: 13, weight: emphasized ? .semibold : .regular, design: .monospaced)
-                      : Font.body)
-                .foregroundColor(emphasized ? .primary : .secondary)
-                .multilineTextAlignment(.trailing)
-        }
     }
 
     private var connectedRow: some View {
@@ -216,6 +159,72 @@ struct BMSDeviceSections: View {
             if case .failure(let error) = result {
                 errorText = error.localizedDescription
             }
+        }
+    }
+}
+
+/// 设备信息 + 固件升级，放在「显示开关」下面。
+struct BMSDeviceInfoSections: View {
+    @EnvironmentObject private var central: BLECentral
+    @StateObject private var deviceInfo = DeviceInfo()
+
+    var body: some View {
+        Group {
+            if central.isConnected {
+                Section(header: Text("设备信息"),
+                        footer: Text("版本来自设备标准 DIS 服务（0x180A）。")) {
+                    if central.ready {
+                        infoRow("固件版本", deviceInfo.firmwareVersion,
+                                monospaced: true, emphasized: true)
+                        infoRow("型号", deviceInfo.modelNumber)
+                        infoRow("制造商", deviceInfo.manufacturer)
+                        if deviceInfo.serialNumber != "不支持" {
+                            infoRow("序列号", deviceInfo.serialNumber, monospaced: true)
+                        }
+                    } else {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text("正在读取设备信息…")
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+
+                OTAView(updater: central.updater)
+            }
+        }
+        .onAppear {
+            if central.ready {
+                deviceInfo.readAll(using: central)
+            }
+        }
+        .onChange(of: central.ready) { ready in
+            if ready {
+                deviceInfo.readAll(using: central)
+            } else {
+                deviceInfo.reset()
+            }
+        }
+        .onChange(of: central.isConnected) { connected in
+            if !connected {
+                deviceInfo.reset()
+            }
+        }
+    }
+
+    private func infoRow(_ title: String,
+                         _ value: String,
+                         monospaced: Bool = false,
+                         emphasized: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+            Spacer(minLength: 12)
+            Text(value)
+                .font(monospaced
+                      ? Font.system(size: 13, weight: emphasized ? .semibold : .regular, design: .monospaced)
+                      : Font.body)
+                .foregroundColor(emphasized ? .primary : .secondary)
+                .multilineTextAlignment(.trailing)
         }
     }
 }
