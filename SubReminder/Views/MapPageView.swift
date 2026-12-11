@@ -1090,7 +1090,7 @@ struct TrackMapView: UIViewRepresentable {
     final class Coordinator: NSObject, MKMapViewDelegate {
 
         weak var map: MKMapView?
-        var onCompassTop: (CGFloat?) -> Void = { _ in }
+        var onCompassTop: ((CGFloat?) -> Void)?
         private var lastCompassTop: CGFloat?
         private var startPin: TrackPin?
         private var endPin: TrackPin?
