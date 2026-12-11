@@ -256,8 +256,14 @@ final class ThumbStore: ObservableObject {
         gen.requestedTimeToleranceBefore = tol
         gen.requestedTimeToleranceAfter = tol
         let t = CMTime(seconds: 2, preferredTimescale: 600)
-        guard let result = try? await gen.image(at: t) else { return nil }
-        return UIImage(cgImage: result.image)
+        // iOS 15 没有 async 的 image(at:)，用同步接口在后台线程取一帧
+        let cg: CGImage? = await withCheckedContinuation { cont in
+            DispatchQueue.global(qos: .utility).async {
+                cont.resume(returning: try? gen.copyCGImage(at: t, actualTime: nil))
+            }
+        }
+        guard let cg else { return nil }
+        return UIImage(cgImage: cg)
     }
 }
 

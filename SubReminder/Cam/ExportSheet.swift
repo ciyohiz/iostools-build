@@ -66,7 +66,7 @@ struct ExportSheet: View {
         NavigationView {
             Form {
                 Section {
-                    LabeledContent("日期", value: dayKey)
+                    kvRow("日期", dayKey)
                     timeRow("起始", sec: fromSec) { editing = .from }
                     timeRow("截止", sec: toSec) { editing = .to }
                     if !rangeValid {
@@ -81,9 +81,9 @@ struct ExportSheet: View {
                 }
 
                 Section {
-                    LabeledContent("成片时长", value: durationText(outDuration))
-                    LabeledContent("涉及文件", value: "\(clips.count) 个")
-                    LabeledContent("整段合计", value: ByteCountFormatter.string(fromByteCount: wholeBytes, countStyle: .file))
+                    kvRow("成片时长", durationText(outDuration))
+                    kvRow("涉及文件", "\(clips.count) 个")
+                    kvRow("整段合计", ByteCountFormatter.string(fromByteCount: wholeBytes, countStyle: .file))
                 } footer: {
                     Text("默认直接从记录仪在线截取所选片段，只读需要的那几秒，不下载整段文件；设备不支持在线截取时会自动退回整段下载（体积见「整段合计」）。")
                 }
@@ -138,6 +138,15 @@ struct ExportSheet: View {
             .onReceive(Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()) { t in
                 now = t
             }
+        }
+    }
+
+    /// iOS 15 没有 LabeledContent，自己拼一行
+    private func kvRow(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            Text(value).foregroundColor(.secondary)
         }
     }
 
