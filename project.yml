@@ -1,0 +1,41 @@
+name: SubReminder
+options:
+  bundleIdPrefix: com.chenyonghua
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    MARKETING_VERSION: "1.10.0"
+    CURRENT_PROJECT_VERSION: "23"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_BITCODE: NO
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+
+targets:
+  SubReminder:
+    type: application
+    platform: iOS
+    sources:
+      - path: SubReminder
+        excludes:
+          - "Resources/Info.plist"
+    settings:
+      base:
+        PRODUCT_NAME: SubReminder
+        PRODUCT_BUNDLE_IDENTIFIER: com.ciyohiz.iostools
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_FILE: SubReminder/Resources/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
+        DEVELOPMENT_TEAM: ""
+        SWIFT_OPTIMIZATION_LEVEL: "-O"
+    scheme:
+      testTargets: []
+

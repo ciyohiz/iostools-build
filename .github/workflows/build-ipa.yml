@@ -1,0 +1,77 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Read marketing version
+        id: ver
+        run: |
+          VERSION=$(grep -m1 'MARKETING_VERSION' project.yml | sed -E 's/.*MARKETING_VERSION:[[:space:]]*"?([0-9.]+)"?.*/\1/')
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "版本号：$VERSION"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        run: |
+          xcodebuild \
+            -project SubReminder.xcodeproj \
+            -scheme SubReminder \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build
+
+      - name: Package IPA
+        run: |
+          set -e
+          VERSION="${{ steps.ver.outputs.value }}"
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/SubReminder.app Payload/
+          zip -qry "SubReminder-$VERSION.ipa" Payload
+          ls -lh "SubReminder-$VERSION.ipa"
+          unzip -l "SubReminder-$VERSION.ipa" | head -20
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SubReminder-ipa
+          path: SubReminder-*.ipa
+          retention-days: 30
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          VERSION="${{ steps.ver.outputs.value }}"
+          TAG="v$VERSION"
+          gh release create "$TAG" \
+            --title "SubReminder $VERSION" \
+            --notes "iOS 订阅管理 · 自动构建 $(date '+%Y-%m-%d %H:%M')" \
+            --repo "${{ github.repository }}" || true
+          gh release upload "$TAG" "SubReminder-$VERSION.ipa" --clobber --repo "${{ github.repository }}"
