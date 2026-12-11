@@ -557,21 +557,29 @@ struct MapPageView: View {
     @State private var activeSheet: MapSheet?
     @State private var confirmingStart = false
     @State private var toastText: String?
+    /// 系统指南针在屏幕上的顶边 y，用来让右侧按钮行与它严格顶部对齐
+    @State private var compassTop: CGFloat?
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            TrackMapView(store: store, controller: controller)
+            TrackMapView(store: store, controller: controller) { y in
+                DispatchQueue.main.async {
+                    if compassTop != y { compassTop = y }
+                }
+            }
 
             TimelineView(.periodic(from: Date(), by: 1)) { _ in
-                VStack(spacing: 0) {
-                    topOverlay
-                    Spacer(minLength: 0)
-                    statsCard
+                GeometryReader { geo in
+                    VStack(spacing: 0) {
+                        topOverlay
+                        Spacer(minLength: 0)
+                        statsCard
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.top, topInset(overlayTop: geo.frame(in: .global).minY))
+                    .padding(.bottom, 12)
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
                 }
-                .padding(.horizontal, 14)
-                // 让四个圆按钮的顶边和系统指南针圆盘顶边对齐
-                .padding(.top, 20)
-                .padding(.bottom, 12)
             }
 
             if let text = toastText {
@@ -603,6 +611,12 @@ struct MapPageView: View {
     }
 
     // MARK: 顶部浮层
+
+    /// 按钮行顶边相对浮层顶边要下压多少：直接取系统指南针的真实位置相减
+    private func topInset(overlayTop: CGFloat) -> CGFloat {
+        guard let compassTop = compassTop else { return 10 }
+        return max(0, compassTop - overlayTop)
+    }
 
     /// 右上角一排按钮，从右往左：系统指南针、定位、定位信息、历史轨迹、骑行记录
     private var topOverlay: some View {
@@ -992,17 +1006,64 @@ struct MapPageView: View {
 
 // MARK: - MKMapView 包装
 
+/// 每次布局结束都把系统指南针的顶边位置报出来，供 SwiftUI 精确对齐
+final class CompassAwareMapView: MKMapView {
+
+    var onCompassChange: ((CGFloat?) -> Void)?
+    private var lastReported: CGFloat?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // 指南针的 frame 由地图自身在布局阶段设置，延后一拍再取更准
+        DispatchQueue.main.async { [weak self] in
+            self?.reportCompass()
+        }
+    }
+
+    func reportCompass() {
+        guard let compass = findCompass(in: self, depth: 0) else {
+            deliver(nil)
+            return
+        }
+        let rect = compass.convert(compass.bounds, to: nil)
+        deliver(rect.minY)
+    }
+
+    private func deliver(_ y: CGFloat?) {
+        if let a = y, let b = lastReported, abs(a - b) < 0.5 { return }
+        if y == nil && lastReported == nil { return }
+        lastReported = y
+        onCompassChange?(y)
+    }
+
+    private func findCompass(in view: UIView, depth: Int) -> UIView? {
+        guard depth <= 3 else { return nil }
+        for sub in view.subviews {
+            let name = String(describing: type(of: sub))
+            if name.contains("Compass") && sub.bounds.width > 1 && sub.bounds.height > 1 {
+                return sub
+            }
+            if let found = findCompass(in: sub, depth: depth + 1) {
+                return found
+            }
+        }
+        return nil
+    }
+}
+
 struct TrackMapView: UIViewRepresentable {
 
     let store: TrackStore
     let controller: MapController
+    /// 回调系统指南针（MKCompassView）的顶边 y（窗口坐标），nil 表示暂时没找到
+    var onCompassTop: (CGFloat?) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
 
     func makeUIView(context: Context) -> MKMapView {
-        let map = MKMapView(frame: .zero)
+        let map = CompassAwareMapView(frame: .zero)
         map.delegate = context.coordinator
         map.showsUserLocation = true
         map.showsCompass = true
@@ -1010,12 +1071,16 @@ struct TrackMapView: UIViewRepresentable {
         map.isRotateEnabled = true
         map.isPitchEnabled = false
         map.setUserTrackingMode(.follow, animated: false)
+        map.onCompassChange = { [weak coordinator = context.coordinator] y in
+            coordinator?.publishCompassTop(y)
+        }
         context.coordinator.map = map
         controller.map = map
         return map
     }
 
     func updateUIView(_ map: MKMapView, context: Context) {
+        context.coordinator.onCompassTop = onCompassTop
         context.coordinator.sync(map: map,
                                  tracks: store.selectedTracks,
                                  livePoints: store.isRecording ? store.points : nil,
@@ -1025,10 +1090,19 @@ struct TrackMapView: UIViewRepresentable {
     final class Coordinator: NSObject, MKMapViewDelegate {
 
         weak var map: MKMapView?
+        var onCompassTop: (CGFloat?) -> Void = { _ in }
+        private var lastCompassTop: CGFloat?
         private var startPin: TrackPin?
         private var endPin: TrackPin?
         private var lastRevision = -1
         private var overlayColors: [ObjectIdentifier: UIColor] = [:]
+
+        func publishCompassTop(_ y: CGFloat?) {
+            if let a = y, let b = lastCompassTop, abs(a - b) < 0.5 { return }
+            if y == nil && lastCompassTop == nil { return }
+            lastCompassTop = y
+            onCompassTop?(y)
+        }
 
         /// 多条轨迹用不同颜色区分
         private let palette: [UIColor] = [
