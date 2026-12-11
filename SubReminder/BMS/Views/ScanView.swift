@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// BMS 屏幕的设备页。作为「iOS 工具箱」里的一个页签使用，
-/// 因此不再自带 NavigationView；扫描按钮放在「附近设备」标题右侧。
-struct BMSDeviceView: View {
+/// BMS 屏幕的设备区：当前设备 / 附近设备 / 设备信息 / 固件升级。
+/// 既能单独作为「设备」页，也直接嵌到「屏设置」Form 的顶部。
+struct BMSDeviceSections: View {
     @EnvironmentObject private var central: BLECentral
     @StateObject private var deviceInfo = DeviceInfo()
     @State private var connectingID: UUID?
@@ -11,7 +11,7 @@ struct BMSDeviceView: View {
     @State private var autoConnectAttempted = false
 
     var body: some View {
-        List {
+        Group {
             Section(header: Text("当前设备")) {
                 if central.isConnected {
                     connectedRow
@@ -93,7 +93,6 @@ struct BMSDeviceView: View {
                 }
             }
         }
-        .listStyle(GroupedListStyle())
         .onAppear {
             if central.ready {
                 deviceInfo.readAll(using: central)

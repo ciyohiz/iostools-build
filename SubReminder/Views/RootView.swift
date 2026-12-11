@@ -219,7 +219,7 @@ struct RootView: View {
         case .eink:
             return "墨印相框 · 时钟校时"
         case .bms:
-            return "BMS 屏幕 · 设置与固件升级"
+            return "屏幕设置 · 固件升级"
         }
     }
 
@@ -257,7 +257,7 @@ struct RootView: View {
                 tabButton(target: .location, icon: "location.viewfinder", title: "定位")
                 tabButton(target: .map, icon: "map", title: "地图")
                 tabButton(target: .eink, icon: "display", title: "墨屏")
-                tabButton(target: .bms, icon: "battery.100", title: "BMS")
+                tabButton(target: .bms, icon: "bicycle", title: "骑行")
             }
             .padding(.top, 6)
             .padding(.bottom, 2)

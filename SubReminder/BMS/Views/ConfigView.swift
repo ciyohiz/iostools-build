@@ -18,50 +18,7 @@ struct BMSConfigView: View {
 
     var body: some View {
         Form {
-                Section(header: Text("连接状态")) {
-                    HStack {
-                        Text(central.isConnected ? "已连接 \(central.connectedName)" : "未连接，先去「设备」页连上")
-                            .font(.footnote)
-                            .foregroundColor(central.isConnected ? .primary : .secondary)
-                        Spacer()
-                        Button("读取") {
-                            config.readAll()
-                        }
-                        .font(.footnote)
-                    }
-                }
-
-                Section(header: Text("显示开关"),
-                        footer: Text("都是 1 字节写入，改完立即生效并存到屏幕 flash（0x3F000），重启后保持。数值 ×2 需 V1.23 及以上固件。")) {
-                    LazyVGrid(columns: [
-                        GridItem(.flexible(), spacing: 8),
-                        GridItem(.flexible(), spacing: 8)
-                    ], spacing: 8) {
-                        ForEach(ScreenSwitch.all) { item in
-                            HStack(spacing: 4) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.title)
-                                        .font(.system(size: 13, weight: .medium))
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.8)
-                                    Text(String(format: "0x%04X", item.id))
-                                        .font(.system(size: 9, design: .monospaced))
-                                        .foregroundColor(.secondary)
-                                }
-                                Spacer(minLength: 2)
-                                Toggle("", isOn: Binding(
-                                    get: { config.values[item.id] ?? false },
-                                    set: { config.set(item.id, on: $0) }
-                                ))
-                                .labelsHidden()
-                            }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 6)
-                            .background(Color(UIColor.secondarySystemGroupedBackground))
-                            .cornerRadius(8)
-                        }
-                    }
-                }
+                BMSDeviceSections()
 
                 Section(header: Text("屏幕与亮度"),
                         footer: Text("0 = 背光全关，255 = 全亮。亮度保存到屏幕 flash，重启后保持；关闭屏幕仅本次生效，重启会自动亮屏。需 V1.22 及以上固件。")) {
@@ -113,6 +70,38 @@ struct BMSConfigView: View {
                     }
                 }
 
+                Section(header: Text("显示开关"),
+                        footer: Text("都是 1 字节写入，改完立即生效并存到屏幕 flash（0x3F000），重启后保持。数值 ×2 需 V1.23 及以上固件。")) {
+                    LazyVGrid(columns: [
+                        GridItem(.flexible(), spacing: 8),
+                        GridItem(.flexible(), spacing: 8)
+                    ], spacing: 8) {
+                        ForEach(ScreenSwitch.all) { item in
+                            HStack(spacing: 4) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.title)
+                                        .font(.system(size: 13, weight: .medium))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                    Text(String(format: "0x%04X", item.id))
+                                        .font(.system(size: 9, design: .monospaced))
+                                        .foregroundColor(.secondary)
+                                }
+                                Spacer(minLength: 2)
+                                Toggle("", isOn: Binding(
+                                    get: { config.values[item.id] ?? false },
+                                    set: { config.set(item.id, on: $0) }
+                                ))
+                                .labelsHidden()
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
+                            .background(Color(UIColor.secondarySystemGroupedBackground))
+                            .cornerRadius(8)
+                        }
+                    }
+                }
+
                 Section(header: Text("只读诊断")) {
                     HStack {
                         Text("FE06 设置记录")
@@ -157,6 +146,12 @@ struct BMSConfigView: View {
             .listStyle(GroupedListStyle())
             .onAppear {
                 if central.isConnected && !config.synced {
+                    config.readAll()
+                }
+            }
+            .onChange(of: central.isConnected) { connected in
+                // 设备区在同一个 Form 里连上后，立刻把屏幕配置读一遍
+                if connected {
                     config.readAll()
                 }
             }

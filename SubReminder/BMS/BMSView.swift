@@ -32,10 +32,9 @@ struct BMSView: View {
     var body: some View {
         VStack(spacing: 0) {
             Picker("BMS 页面", selection: $page) {
-                Text("设备").tag(0)
-                Text("屏设置").tag(1)
-                Text("充电器").tag(2)
-                Text("记录仪").tag(3)
+                Text("屏设置").tag(0)
+                Text("充电器").tag(1)
+                Text("记录仪").tag(2)
             }
             .pickerStyle(SegmentedPickerStyle())
             .padding(.horizontal, 20)
@@ -45,10 +44,8 @@ struct BMSView: View {
             Group {
                 switch page {
                 case 0:
-                    BMSDeviceView()
-                case 1:
                     BMSConfigView(config: central.screenConfig)
-                case 2:
+                case 1:
                     ChargerHostView()
                 default:
                     CamHostView()
@@ -63,7 +60,7 @@ struct BMSView: View {
         }
         .onChange(of: page) { newPage in
             // 进入充电器 / 记录仪段时停止 BMS 屏幕扫描，避免多个 Central 争抢扫描
-            if newPage >= 2 {
+            if newPage >= 1 {
                 if central.isScanning {
                     central.stopScan()
                 }
@@ -91,7 +88,7 @@ struct BMSView: View {
     /// 进入 BMS 页时如果还没连接设备，就自动扫一次。
     /// 首次启动蓝牙可能还没进入 poweredOn，先记下意图，等状态就绪再扫。
     private func autoScanIfNeeded() {
-        guard page < 2 else { return }
+        guard page == 0 else { return }
         guard !central.isConnected, !central.isScanning else { return }
         if central.state == .poweredOn {
             autoScanPending = false
