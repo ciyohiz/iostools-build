@@ -8,7 +8,16 @@ private extension View {
     @ViewBuilder
     func gu440ScrollDismissesKeyboard() -> some View {
         if #available(iOS 16.0, *) {
-            self.gu440ScrollDismissesKeyboard()
+            self.scrollDismissesKeyboard(.interactively)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func gu440HideScrollContentBackground() -> some View {
+        if #available(iOS 16.0, *) {
+            self.scrollContentBackground(.hidden)
         } else {
             self
         }
@@ -1365,7 +1374,7 @@ final class WriterModel: ObservableObject {
 struct GU440TagView: View {
     @StateObject private var model = WriterModel()
     @StateObject private var cal = CalendarModel()
-    @State private var pickerItem: PhotosPickerItem?
+    @State private var showPhotoPicker = false
     @State private var importing = false
     @State private var showPreview = false
     @State private var showCalPreview = false
@@ -1413,28 +1422,21 @@ struct GU440TagView: View {
             }
             .sheet(isPresented: $showPreview) { previewSheet }
             .sheet(isPresented: $showCalPreview) { calendarPreviewSheet }
+            .sheet(isPresented: $showPhotoPicker) {
+                MoInkPhotoPicker(
+                    onPick: { image in
+                        showPhotoPicker = false
+                        let loaded = WriterModel.downscaled(image, maxSide: 1400)
+                        model.load(loaded, name: "相册图片")
+                    },
+                    onCancel: { showPhotoPicker = false }
+                )
+            }
             .alert("清除价签配置", isPresented: $confirmErase) {
                 Button("清除", role: .destructive) { cal.eraseConfig() }
                 Button("取消", role: .cancel) {}
             } message: {
                 Text("将清空对时与日历配置，屏幕停止自动更新。")
-            }
-        }
-        .onChange(of: pickerItem) { item in
-            guard let item else { return }
-            Task {
-                var loaded: UIImage?
-                if let data = try? await item.loadTransferable(type: Data.self),
-                   let image = UIImage(data: data) {
-                    // 解码与降采样都放后台，主线程只做一次排版编码。
-                    loaded = await Task.detached(priority: .userInitiated) {
-                        WriterModel.downscaled(image, maxSide: 1400)
-                    }.value
-                }
-                await MainActor.run {
-                    if let loaded { model.load(loaded, name: "相册图片") }
-                    pickerItem = nil
-                }
             }
         }
         .fileImporter(isPresented: $importing,
@@ -1506,7 +1508,9 @@ struct GU440TagView: View {
             .frame(height: 170)
 
             HStack(spacing: 10) {
-                PhotosPicker(selection: $pickerItem, matching: .images) {
+                Button {
+                    showPhotoPicker = true
+                } label: {
                     Label("选图片", systemImage: "photo.on.rectangle")
                         .frame(maxWidth: .infinity)
                 }
@@ -1566,7 +1570,9 @@ struct GU440TagView: View {
                 }
                 .buttonStyle(.bordered)
 
-                PhotosPicker(selection: $pickerItem, matching: .images) {
+                Button {
+                    showPhotoPicker = true
+                } label: {
                     Image(systemName: "photo.on.rectangle")
                 }
                 .buttonStyle(.bordered)
@@ -1603,7 +1609,7 @@ struct GU440TagView: View {
                 TextEditor(text: $model.textSpec.text)
                     .font(.system(size: 15))
                     .foregroundStyle(.primary)
-                    .scrollContentBackground(.hidden)
+                    .gu440HideScrollContentBackground()
                     .padding(8)
                     .frame(height: 100)
                     .focused($textFocused)
