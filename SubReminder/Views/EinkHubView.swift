@@ -3,6 +3,7 @@ import SwiftUI
 enum EinkToolMode: String, CaseIterable, Identifiable {
     case moink
     case clock
+    case gu440
 
     var id: String { rawValue }
 
@@ -10,6 +11,7 @@ enum EinkToolMode: String, CaseIterable, Identifiable {
         switch self {
         case .moink: return "墨印相框"
         case .clock: return "时钟校时"
+        case .gu440: return "NFC价签"
         }
     }
 }
@@ -32,11 +34,21 @@ struct EinkHubView: View {
 
             if mode == .moink {
                 MoInkRootView(store: moink)
-            } else {
+            } else if mode == .clock {
                 EinkClockView(ble: clock)
+            } else {
+                GU440TagView()
             }
         }
         .background(Theme.page.ignoresSafeArea())
+    }
+
+    private func iconName(for mode: EinkToolMode) -> String {
+        switch mode {
+        case .moink: return "photo.on.rectangle.angled"
+        case .clock: return "clock.arrow.circlepath"
+        case .gu440: return "dot.radiowaves.left.and.right"
+        }
     }
 
     private var modeBar: some View {
@@ -48,7 +60,7 @@ struct EinkHubView: View {
                     }
                 } label: {
                     HStack(spacing: 5) {
-                        Image(systemName: item == .moink ? "photo.on.rectangle.angled" : "clock.arrow.circlepath")
+                        Image(systemName: iconName(for: item))
                             .font(.system(size: 12, weight: .semibold))
                         Text(item.title)
                             .font(.system(size: 13, weight: .semibold))

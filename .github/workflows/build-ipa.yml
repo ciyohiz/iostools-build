@@ -43,8 +43,14 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            CODE_SIGN_ENTITLEMENTS="" \
             build
+
+      - name: Inject NFC entitlement
+        run: |
+          APP="build/Build/Products/Release-iphoneos/SubReminder.app"
+          codesign --force --sign - \
+            --entitlements SubReminder/Resources/SubReminder.entitlements \
+            "$APP"
 
       - name: Package IPA
         run: |

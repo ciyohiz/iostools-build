@@ -51,6 +51,8 @@
 	<string>连接墨印 MoInk 相框、墨水屏时钟和 BMS 电池显示屏，用于同步数据、设置与固件升级</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>选择照片，在手机端做四色量化后发送到墨印相框上屏或存入图库</string>
+	<key>NFCReaderUsageDescription</key>
+	<string>贴住 GU440 价签，写入图片、文字或日历内容</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>连接同一局域网内的墨印设备，读取日历、天气、图库并升级固件</string>
 	<key>NSAppTransportSecurity</key>

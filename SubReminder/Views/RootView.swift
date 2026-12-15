@@ -214,7 +214,7 @@ struct RootView: View {
         case .map:
             return "地图 · 实时位置 · 轨迹记录"
         case .eink:
-            return "墨印相框 · 时钟校时"
+            return "墨印相框 · 时钟校时 · NFC价签"
         case .bms:
             return "屏幕设置 · 固件升级"
         }
