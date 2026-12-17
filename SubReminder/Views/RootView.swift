@@ -213,7 +213,7 @@ struct RootView: View {
         case .map:
             return "地图 · 实时位置 · 轨迹记录"
         case .eink:
-            return "墨印相框 · DA14585价签 · NFC价签"
+            return "黑印 · 蓝牙价签 · NFC价签"
         case .bms:
             return "屏幕设置 · 固件升级"
         }

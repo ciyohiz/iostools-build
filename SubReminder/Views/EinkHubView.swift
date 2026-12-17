@@ -9,8 +9,8 @@ enum EinkToolMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .moink: return "墨印相框"
-        case .eslTag: return "DA14585"
+        case .moink: return "黑印"
+        case .eslTag: return "蓝牙价签"
         case .gu440: return "NFC价签"
         }
     }

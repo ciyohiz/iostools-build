@@ -64,7 +64,7 @@ struct ESLTagView: View {
     private var header: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("DA14585 价签")
+                Text("蓝牙价签")
                     .font(.system(size: 22, weight: .bold, design: .rounded))
                 Text(headerSubtitle)
                     .font(.system(size: 11))
