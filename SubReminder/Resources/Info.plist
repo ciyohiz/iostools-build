@@ -46,9 +46,9 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>用于天气定位，以及显示经纬度、海拔、方位等 GPS 信息</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>连接墨印 MoInk 相框、墨水屏时钟和 BMS 电池显示屏，用于同步数据、设置与固件升级</string>
+	<string>连接墨印 MoInk 相框、DA14585 电子价签和 BMS 电池显示屏，用于同步数据、设置与固件升级</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>连接墨印 MoInk 相框、墨水屏时钟和 BMS 电池显示屏，用于同步数据、设置与固件升级</string>
+	<string>连接墨印 MoInk 相框、DA14585 电子价签和 BMS 电池显示屏，用于同步数据、设置与固件升级</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>选择照片，在手机端做四色量化后发送到墨印相框上屏或存入图库</string>
 	<key>NFCReaderUsageDescription</key>

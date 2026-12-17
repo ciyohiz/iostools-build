@@ -31,7 +31,6 @@ struct RootView: View {
     @StateObject private var weather = WeatherStore()
     @StateObject private var gps = GPSStore()
     @StateObject private var tracks = TrackStore()
-    @StateObject private var eink = EinkBLEManager()
     @State private var bms: BLECentral?
     @State private var activeSheet: ActiveSheet?
     @State private var pendingDelete: Subscription?
@@ -214,7 +213,7 @@ struct RootView: View {
         case .map:
             return "地图 · 实时位置 · 轨迹记录"
         case .eink:
-            return "墨印相框 · 时钟校时 · NFC价签"
+            return "墨印相框 · DA14585价签 · NFC价签"
         case .bms:
             return "屏幕设置 · 固件升级"
         }
@@ -235,7 +234,7 @@ struct RootView: View {
         case .map:
             MapPageView(store: tracks, gps: gps)
         case .eink:
-            EinkHubView(clock: eink)
+            EinkHubView()
         case .bms:
             BMSHostView(central: $bms)
         }

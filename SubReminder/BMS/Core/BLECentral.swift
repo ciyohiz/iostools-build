@@ -64,6 +64,7 @@ final class BLECentral: NSObject, ObservableObject {
     private var chars: [String: CBCharacteristic] = [:]
     private var handlers: [String: (Data) -> Void] = [:]
     private var notifyHandlers: [String: (Error?) -> Void] = [:]
+    private var readHandlers: [String: (Result<Data, Error>) -> Void] = [:]
     private var connectHandler: ((Result<Void, Error>) -> Void)?
     private var connectWatchdog: DispatchWorkItem?
     private var pendingServices = 0
@@ -175,6 +176,21 @@ final class BLECentral: NSObject, ObservableObject {
 
     func observe(_ uuid: CBUUID, handler: @escaping (Data) -> Void) {
         handlers[key(uuid)] = handler
+    }
+
+    /// 读取一次特征值。连续读同一个特征时请串行调用；底层只保留一个一次性回调。
+    func read(_ uuid: CBUUID) async throws -> Data {
+        try await withCheckedThrowingContinuation { continuation in
+            guard let target = peripheral,
+                  let characteristic = characteristic(uuid) else {
+                continuation.resume(throwing: BLEError.missingCharacteristic(uuid.uuidString))
+                return
+            }
+            readHandlers[key(uuid)] = { result in
+                continuation.resume(with: result)
+            }
+            target.readValue(for: characteristic)
+        }
     }
 
     func write(_ data: Data,
@@ -308,10 +324,19 @@ extension BLECentral: CBCentralManagerDelegate {
         chars.removeAll()
         handlers.removeAll()
         notifyHandlers.removeAll()
+        let pendingReads = readHandlers
+        let pendingWrites = writes
+        readHandlers.removeAll()
         characteristicCount = 0
         writeLimit = 20
         writes.removeAll()
         writing = false
+        for completion in pendingReads.values {
+            completion(.failure(BLEError.notConnected))
+        }
+        for operation in pendingWrites {
+            operation.done(BLEError.notConnected)
+        }
         if let error = error {
             log.add("连接断开：\(error.localizedDescription)")
         } else if wasConnected {
@@ -363,8 +388,18 @@ extension BLECentral: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral,
                     didUpdateValueFor characteristic: CBCharacteristic,
                     error: Error?) {
-        guard error == nil, let data = characteristic.value else { return }
-        handlers[key(characteristic.uuid)]?(data)
+        let key = key(characteristic.uuid)
+        if let error = error {
+            if let readHandler = readHandlers.removeValue(forKey: key) {
+                readHandler(.failure(error))
+            }
+            return
+        }
+        guard let data = characteristic.value else { return }
+        handlers[key]?(data)
+        if let readHandler = readHandlers.removeValue(forKey: key) {
+            readHandler(.success(data))
+        }
     }
 
     func peripheral(_ peripheral: CBPeripheral,
