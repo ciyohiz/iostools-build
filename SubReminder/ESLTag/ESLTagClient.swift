@@ -71,7 +71,7 @@ struct ESLFirmwareImage {
             throw ESLTagError.invalidImage("文件太小，不像 SUOTA 镜像。")
         }
 
-        func codeSize(at offset: Int) -> Int {
+        func readCodeSize(at offset: Int) -> Int {
             Int(UInt32(raw[offset + 4])
                 | (UInt32(raw[offset + 5]) << 8)
                 | (UInt32(raw[offset + 6]) << 16)
@@ -83,7 +83,7 @@ struct ESLFirmwareImage {
         var note: String?
 
         if raw[0] == 0x70 && raw[1] == 0x51 {
-            codeSize = codeSize(at: 0)
+            codeSize = readCodeSize(at: 0)
         } else {
             var candidates: [(offset: Int, size: Int, hasAA: Bool)] = []
             var offset = 0
@@ -94,7 +94,7 @@ struct ESLFirmwareImage {
                 let candidateOffset = range.lowerBound
                 offset = candidateOffset + 1
 
-                let size = codeSize(at: candidateOffset)
+                let size = readCodeSize(at: candidateOffset)
                 guard size >= 1024,
                       size <= 0x30000,
                       candidateOffset + 64 + size <= raw.count else { continue }
@@ -395,7 +395,7 @@ final class ESLTagClient: ObservableObject {
     }
 
     private func pushImage(_ image: ESLFirmwareImage) async throws {
-        let device = try await connectSelected()
+        _ = try await connectSelected()
 
         guard let statusChar = central.characteristic(Self.suotaStatusUUID),
               central.characteristic(Self.gpioMapUUID) != nil,
