@@ -12,7 +12,7 @@ extension UIColor {
 }
 
 /// 122×250 / 250×122 三色墨水屏逻辑画布（白 / 黑 / 红），坐标系与 Canvas 2D 一致（左上角原点，y 向下）。
-/// 字体使用系统苹方并关闭抗锯齿，输出 1-bit 级锐利文字；量化与抖动算法与 webapp lib/canvas.ts 完全一致。
+/// 字体使用系统宋体（常规，非粗体）并关闭抗锯齿，输出 1-bit 级锐利文字；量化与抖动算法与 webapp lib/canvas.ts 完全一致。
 final class TLSCanvas {
 
     let width: Int
@@ -87,7 +87,9 @@ final class TLSCanvas {
 
     private func uiFont(_ size: CGFloat) -> UIFont {
         if let f = fontCache[size] { return f }
-        let f = UIFont(name: "PingFangSC-Semibold", size: size) ?? UIFont.systemFont(ofSize: size, weight: .semibold)
+        let f = UIFont(name: "STSongti-SC-Regular", size: size)
+            ?? UIFont(name: "Songti SC", size: size)
+            ?? UIFont.systemFont(ofSize: size, weight: .regular)
         fontCache[size] = f
         return f
     }
