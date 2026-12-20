@@ -4,6 +4,7 @@ enum EinkToolMode: String, CaseIterable, Identifiable {
     case moink
     case eslTag
     case gu440
+    case tl8250
 
     var id: String { rawValue }
 
@@ -12,6 +13,7 @@ enum EinkToolMode: String, CaseIterable, Identifiable {
         case .moink: return "黑印"
         case .eslTag: return "蓝牙价签"
         case .gu440: return "NFC价签"
+        case .tl8250: return "8250价签"
         }
     }
 
@@ -20,11 +22,12 @@ enum EinkToolMode: String, CaseIterable, Identifiable {
         case .moink: return "photo.on.rectangle.angled"
         case .eslTag: return "tag"
         case .gu440: return "dot.radiowaves.left.and.right"
+        case .tl8250: return "qrcode"
         }
     }
 }
 
-/// 「墨屏」总入口：墨印 MoInk、DA14585 蓝牙价签与 NFC 价签工具。
+/// 「墨屏」总入口：墨印 MoInk、DA14585 蓝牙价签、NFC 价签与 TLSR8250 8250价签工具。
 struct EinkHubView: View {
 
     @StateObject private var moink = MoInkStore()
@@ -44,8 +47,10 @@ struct EinkHubView: View {
                 MoInkRootView(store: moink)
             } else if mode == .eslTag {
                 ESLTagView(tag: eslTag)
-            } else {
+            } else if mode == .gu440 {
                 GU440TagView()
+            } else {
+                TLSR8250TagView()
             }
         }
         .background(Theme.page.ignoresSafeArea())
@@ -59,12 +64,13 @@ struct EinkHubView: View {
                         modeRaw = item.rawValue
                     }
                 } label: {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 3) {
                         Image(systemName: item.icon)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: 11, weight: .semibold))
                         Text(item.title)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.system(size: 11.5, weight: .semibold))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     }
                     .foregroundColor(mode == item ? .white : Theme.accent)
                     .frame(maxWidth: .infinity)
