@@ -384,9 +384,14 @@ final class TLSCanvas {
                     curBW |= (1 << bit)
                     curRed |= (1 << bit)
                 }
+                // 每 8 个像素输出 1 字节（128 列 → 每行 16 字节，每平面共 4000 字节）
+                if x % 8 == 7 {
+                    bw.append(~curBW)
+                    red.append(curRed)
+                    curBW = 0
+                    curRed = 0
+                }
             }
-            bw.append(~curBW)
-            red.append(curRed)
         }
         var out = Data(capacity: 8000)
         out.append(contentsOf: bw)
