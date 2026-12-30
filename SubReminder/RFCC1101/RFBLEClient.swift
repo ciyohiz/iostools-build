@@ -118,8 +118,10 @@ final class RFBLEClient: NSObject, ObservableObject {
         discovered.removeAll()
         connectionState = .scanning
         appendLog("开始扫描 RF-C3 设备")
-        central.scanForPeripherals(withServices: [Self.serviceUUID],
-                                   options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
+        // 部分固件/iOS 组合在广播包中携带 128-bit Service UUID 不稳定；
+        // 先全量扫描，再按设备名或 NUS UUID 过滤。
+        central.scanForPeripherals(withServices: nil,
+                                   options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
         scanTimer?.invalidate()
         scanTimer = Timer.scheduledTimer(withTimeInterval: 12, repeats: false) { [weak self] _ in
             Task { @MainActor in
@@ -344,10 +346,15 @@ extension RFBLEClient: CBCentralManagerDelegate {
                                     didDiscover peripheral: CBPeripheral,
                                     advertisementData: [String: Any],
                                     rssi RSSI: NSNumber) {
+        let localName = advertisementData[CBAdvertisementDataLocalNameKey] as? String
+        let advertisedUUIDs = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
+        let peripheralName = peripheral.name ?? localName
+        let matchesName = peripheralName?.range(of: "RF-C3", options: .caseInsensitive) != nil
+        let matchesService = advertisedUUIDs.contains(Self.serviceUUID)
+        guard matchesName || matchesService else { return }
+
         Task { @MainActor in
-            let name = peripheral.name
-                ?? advertisementData[CBAdvertisementDataLocalNameKey] as? String
-                ?? "RF-C3"
+            let name = peripheralName ?? "RF-C3"
             let device = RFDevice(id: peripheral.identifier, name: name, rssi: RSSI.intValue)
             discovered[peripheral.identifier] = peripheral
             if let idx = devices.firstIndex(where: { $0.id == device.id }) {
