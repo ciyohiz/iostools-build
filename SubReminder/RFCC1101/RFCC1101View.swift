@@ -299,7 +299,7 @@ struct RFCC1101View: View {
         }
     }
 
-    private func logCard: some View {
+    private var logCard: some View {
         card {
             VStack(alignment: .leading, spacing: 8) {
                 Text("BLE 日志")
