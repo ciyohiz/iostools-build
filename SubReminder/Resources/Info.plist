@@ -54,7 +54,7 @@
 	<key>NFCReaderUsageDescription</key>
 	<string>贴住 GU440 价签，写入图片、文字或日历内容</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>连接同一局域网内的墨印设备，读取日历、天气、图库并升级固件</string>
+	<string>连接同一局域网内的墨印设备，读取日历、天气、图库并升级固件；也用于 Ping 主机和扫描局域网内的设备</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>

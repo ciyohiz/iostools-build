@@ -6,6 +6,7 @@ enum AppTab: String {
     case map
     case eink
     case bms
+    case tools
 }
 
 enum ActiveSheet: Identifiable {
@@ -216,6 +217,8 @@ struct RootView: View {
             return "黑印 · 蓝牙价签 · NFC价签"
         case .bms:
             return "屏幕设置 · 固件升级"
+        case .tools:
+            return "计算器 · 网络 Ping 与局域网扫描"
         }
     }
 
@@ -237,6 +240,8 @@ struct RootView: View {
             EinkHubView()
         case .bms:
             BMSHostView(central: $bms)
+        case .tools:
+            ToolsHubView()
         }
     }
 
@@ -251,6 +256,7 @@ struct RootView: View {
                 tabButton(target: .map, icon: "map", title: "地图")
                 tabButton(target: .eink, icon: "display", title: "墨屏")
                 tabButton(target: .bms, icon: "bicycle", title: "骑行")
+                tabButton(target: .tools, icon: "wrench.and.screwdriver", title: "工具")
             }
             .padding(.top, 6)
             .padding(.bottom, 2)

@@ -5,7 +5,6 @@ enum EinkToolMode: String, CaseIterable, Identifiable {
     case eslTag
     case gu440
     case tl8250
-    case rfCc1101
 
     var id: String { rawValue }
 
@@ -15,7 +14,6 @@ enum EinkToolMode: String, CaseIterable, Identifiable {
         case .eslTag: return "蓝牙价签"
         case .gu440: return "NFC价签"
         case .tl8250: return "8250价签"
-        case .rfCc1101: return "射频"
         }
     }
 
@@ -25,7 +23,6 @@ enum EinkToolMode: String, CaseIterable, Identifiable {
         case .eslTag: return "tag"
         case .gu440: return "dot.radiowaves.left.and.right"
         case .tl8250: return "qrcode"
-        case .rfCc1101: return "antenna.radiowaves.left.and.right"
         }
     }
 }
@@ -52,8 +49,6 @@ struct EinkHubView: View {
                 ESLTagView(tag: eslTag)
             } else if mode == .gu440 {
                 GU440TagView()
-            } else if mode == .rfCc1101 {
-                RFCC1101View()
             } else {
                 TLSR8250TagView()
             }
